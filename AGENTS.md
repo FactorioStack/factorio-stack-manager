@@ -256,6 +256,10 @@ docker exec fsm-dev-backend-1 sh -c 'npm run typecheck; npm test'      # tests t
 docker exec fsm-dev-frontend-1 sh -c 'npm run typecheck; npx vitest run; npm run build'
 ```
 
+These containers run the checkout `FSM_SOURCE_DIR` in `.env` points to, which can be a worktree. Make sure
+it's the one you're working in (`docker inspect fsm-dev-backend-1` lists the mounted folders); otherwise the
+checks pass or fail on other code.
+
 After a change to saves, restores or timelines, also run the real-Factorio smoke test (about five
 minutes; it makes and deletes two throwaway servers):
 `docker exec -w /app fsm-dev-backend-1 node scripts/smoke-saves.mjs` (for another FSM, set `SMOKE_API`
