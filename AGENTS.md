@@ -191,7 +191,7 @@ otherwise for a particular case.
 
 - **The website is the main home for user docs.** Guides, settings, upgrade notes, troubleshooting and
   the API are written and organized in the
-  [website's repo](https://github.com/OccamsChainsaw42/factorio-stack-manager-site) and read at
+  [website's repo](https://github.com/FactorioStack/factorio-stack-manager-site) and read at
   `factorio-stack-manager.com`. This repo links to them instead of keeping its own copy.
 - **Don't add user docs here.** When a change needs docs, write them on the website and link to them.
   The website describes the released version, so publish them when the change is released.
@@ -255,6 +255,10 @@ There is no Node on the host. Run checks in the dev containers:
 docker exec fsm-dev-backend-1 sh -c 'npm run typecheck; npm test'      # tests take 2+ minutes
 docker exec fsm-dev-frontend-1 sh -c 'npm run typecheck; npx vitest run; npm run build'
 ```
+
+These containers run the checkout `FSM_SOURCE_DIR` in `.env` points to, which can be a worktree. Make sure
+it's the one you're working in (`docker inspect fsm-dev-backend-1` lists the mounted folders); otherwise the
+checks pass or fail on other code.
 
 After a change to saves, restores or timelines, also run the real-Factorio smoke test (about five
 minutes; it makes and deletes two throwaway servers):
