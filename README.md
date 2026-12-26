@@ -5,7 +5,7 @@ with its own world, mods, settings and Factorio version.
 
 **Website and docs: [factorio-stack-manager.com](https://factorio-stack-manager.com)**
 
-![The Servers page, with five servers grouped by template](https://raw.githubusercontent.com/OccamsChainsaw42/factorio-stack-manager-site/main/src/assets/dashboard.png)
+![The Servers page, with five servers grouped by template](https://raw.githubusercontent.com/FactorioStack/factorio-stack-manager-site/main/src/assets/dashboard.png)
 
 - **[Server Templates](https://factorio-stack-manager.com/features/server-templates/):** servers share mods,
   settings and a Factorio version. Changes are tested before servers get them.
