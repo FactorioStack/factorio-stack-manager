@@ -334,7 +334,7 @@ export class ServerManager {
   templates?: {
     nextStart(serverId: string): NextStart | null;
     publishNote(templateId: string | null, since: string): string;
-    useNewest(serverId: string): void; nextVersion(serverId: string): string | null; nextModSettings?(serverId: string): string | null; releaseFolder(folder?: string | null): void };
+    useNewest(serverId: string): void; nextVersion(serverId: string): string | null; nextModSettings?(serverId: string): string | null };
 
   constructor(
     private readonly db: DB,
@@ -1843,9 +1843,12 @@ export class ServerManager {
     const older = await this.startFromOlderWorld(id, kept);
     let warning = await this.backupBeforeMissingMods(id);
     if (older) warning = { at: new Date().toISOString(), missing: warning?.missing ?? [], backup: warning?.backup ?? null, olderWorld: older };
+    const before = this.modFolders(this.get(id));
     this.templates?.useNewest(id);
     const row = this.get(id);
     await logStage(managerLog, row.id, 'server start', () => this.bootServer(row));
+    // Not any earlier: until the old container is gone, Factorio has these files open.
+    for (const folder of before) serverFiles.releasePackFolder(folder);
     if (!warning) return;
     this.repo.update(id, { world_warning_json: JSON.stringify(warning) } as never);
     if (warning.missing.length) {
@@ -3097,7 +3100,12 @@ export class ServerManager {
       managerLog.warn('SRV delete during delete failed', { error: err });
     }
     this.hardDelete(id);
-    this.templates?.releaseFolder(row.mods_folder);
+    for (const folder of this.modFolders(row)) serverFiles.releasePackFolder(folder);
+  }
+
+  /** The template versions a server is set to use and last started with, by folder. */
+  private modFolders(row: ServerRow): Set<string | null | undefined> {
+    return new Set([row.mods_folder, row.applied_json ? (JSON.parse(row.applied_json) as Applied).folder : null]);
   }
 
   /** DB + filesystem teardown. Ports/dns rows cascade from the servers delete. */

@@ -437,7 +437,7 @@ export class PackModsService {
     this.canceled.delete(packId);
     this.history?.forget(packId);
     // Only its own folder: a published version's may still be running on a server.
-    serverFiles.removePackFolder(packId);
+    serverFiles.releasePackFolder(packId);
     this.errors.delete(packId);
     this.packErrors.delete(packId);
   }

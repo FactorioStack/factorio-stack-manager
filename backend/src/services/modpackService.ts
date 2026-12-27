@@ -320,7 +320,7 @@ export class ModpackService {
     this.templates?.deleteByModpack(id);
     this.repo.delete(id);
     this.packMods?.forget(id);
-    if (row.folder) serverFiles.removePackFolder(row.folder);
+    serverFiles.releasePackFolder(row.folder);
   }
 
   /** Delete a template no server and no new-server draft uses. Says whether it did. */

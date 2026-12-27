@@ -122,9 +122,8 @@ export class ServerFilesService {
     return path.join(modpacksDir, this.packFolder(packId));
   }
 
-  removePackFolder(folder: string): void {
-    if (/^[0-9a-f]{8}$/.test(folder)) fs.rmSync(path.join(modpacksDir, folder), { recursive: true, force: true });
-  }
+  /** Let go of a folder in ModPacks: it is deleted once no template and no server uses it. Set at startup. */
+  releasePackFolder: (folder: string | null | undefined) => void = () => {};
 
   /** A pack's mods folder as the Docker daemon sees it. */
   hostPackModsDir(packId: string): string {
