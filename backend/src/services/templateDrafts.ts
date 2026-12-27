@@ -384,7 +384,7 @@ export class TemplateDraftService {
       this.events.add(liveId, note);
     })();
     if (draft.draft_of) this.packMods.adopt(draft.id, liveId);
-    this.releaseFolder(oldFolder);
+    serverFiles.releasePackFolder(oldFolder);
     this.onPublished(liveId);
     return { id: liveId, servers: this.servers.listByModpack(liveId).filter((s) => s.modpack_mounted === 1).map((s) => s.id) };
   }
@@ -418,12 +418,6 @@ export class TemplateDraftService {
     this.packMods.forget(draft.id);
   }
 
-  /** Delete a replaced version's files once no template and no server uses them. */
-  releaseFolder(folder: string | null | undefined): void {
-    if (!folder || this.packs.folderInUse(folder) || this.servers.modsFolderInUse(folder)) return;
-    serverFiles.removePackFolder(folder);
-  }
-
   /** The exact Factorio version a server's next start uses, when its template says. */
   nextVersion(serverId: string): string | null {
     const server = this.servers.getById(serverId);
@@ -454,14 +448,16 @@ export class TemplateDraftService {
     return newest && newest.at > since ? newest.note : '';
   }
 
-  /** A server is about to start: give it the newest published version of its template. */
+  /**
+   * A server is about to start: give it the newest published version of its template. Its old
+   * container may still be running on the previous version, so that one's files stay for now.
+   */
   useNewest(serverId: string): void {
     const server = this.servers.getById(serverId);
     if (!server || server.modpack_mounted !== 1 || !server.applied_modpack_id) return;
     const live = this.packs.getById(server.applied_modpack_id);
     if (!live) return;
     const folder = live.folder ?? live.id;
-    const previous = server.mods_folder;
     this.servers.update(serverId, {
       mods_folder: folder,
       template_config_json: live.config_json ?? null,
@@ -470,7 +466,6 @@ export class TemplateDraftService {
       game_mode: live.base_game === 'vanilla' ? 'modded_vanilla' : 'modded_space_age',
     } as never);
     refreshInherited(this.db, serverId);
-    if (previous !== folder) this.releaseFolder(previous);
   }
 }
 

@@ -6,6 +6,7 @@ import { ServersRepo } from './db/serversRepo.js';
 import { ModpacksRepo } from './db/modpacksRepo.js';
 import { MapGenTemplatesRepo } from './db/mapGenTemplatesRepo.js';
 import { PortAllocator } from './services/portAllocator.js';
+import { ModFolders } from './services/modFolders.js';
 import { ModpackService } from './services/modpackService.js';
 import { MapGenTemplateService } from './services/mapGenTemplateService.js';
 import { DownloadLog } from './db/downloadLog.js';
@@ -78,6 +79,7 @@ export interface AppContext {
   autoUpdates: AutoUpdates;
   /** Announces servers on the LAN when FSM is on the host's network; started by index.ts. */
   lanAnnouncer: LanAnnouncer;
+  modFolders: ModFolders;
 }
 
 export function buildContext(config: AppConfig): AppContext {
@@ -102,6 +104,8 @@ export function buildContext(config: AppConfig): AppContext {
   serverFiles.linkedPack = (id) => repo.linkedPack(id);
   serverFiles.packFolder = (id) => modpacksRepo.getById(id)?.folder ?? id;
   serverFiles.serverFolder = (id) => repo.modsFolder(id);
+  const modFolders = new ModFolders(db, modpacksRepo, repo);
+  serverFiles.releasePackFolder = (folder) => modFolders.release(folder);
   docker.modsMount = (id) => {
     const pack = serverFiles.linkedPack(id);
     return pack && serverFiles.hostServerModsDir(id, pack);
@@ -165,6 +169,7 @@ export function buildContext(config: AppConfig): AppContext {
   });
   templateUpdates.afterRun = () => {
     void autoUpdates.run();
+    void modFolders.clear();
     return images.cleanUp();
   };
   manager.recordVersion = (id) => templateUpdates.recordFirstVersion(id);
@@ -240,5 +245,5 @@ export function buildContext(config: AppConfig): AppContext {
     lanVisible: (id) => serverFiles.startedLanVisible(id),
     gamePorts: config.gamePortRange,
   });
-  return { config, db, repo, allocator, docker, dns, rcon, mods, modpacks, modpacksRepo, templateUpdates, images, draftTests, newServerTests, drafts, mapGenTemplates, packMods, previews, packWorldGen, worldMaps, modSettings, manager, ddns, playTime, players, bans, restarts, templateChange, updateCheck, telemetry, bookmarks, autoUpdates, lanAnnouncer };
+  return { config, db, repo, allocator, docker, dns, rcon, mods, modpacks, modpacksRepo, templateUpdates, images, draftTests, newServerTests, drafts, mapGenTemplates, packMods, previews, packWorldGen, worldMaps, modSettings, manager, ddns, playTime, players, bans, restarts, templateChange, updateCheck, telemetry, bookmarks, autoUpdates, lanAnnouncer, modFolders };
 }

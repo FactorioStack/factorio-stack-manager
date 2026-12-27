@@ -393,7 +393,7 @@ test('a running server knows what its next start would change, and undoing it cl
   const base = { template: 't', name: 'Pack', folder: 't', tag: '2.1.25', config: null as string | null };
   let next = base;
   let note = '';
-  manager.templates = { nextStart: () => next, publishNote: () => note, useNewest() {}, nextVersion: () => null, releaseFolder() {} } as never;
+  manager.templates = { nextStart: () => next, publishNote: () => note, useNewest() {}, nextVersion: () => null } as never;
   repo.update(id, { modpack_mounted: 1, applied_modpack_id: 't', mods_folder: 't', factorio_tag: '2.1.25' } as never);
   repo.update(id, { applied_json: JSON.stringify({ ...JSON.parse(stored), at: '', template: 't', folder: 't', tag: '2.1.25', config: null, parts: { ...JSON.parse(stored).parts, mods: 'template' } }) } as never);
   assert.deepEqual(texts(), []);
@@ -457,7 +457,7 @@ async function templateServer(t: ReturnType<typeof harness>, subdomain: string, 
   t.manager.packMods = { ensure: async () => {} } as never;
   t.manager.templates = {
     nextStart: () => ({ template: 'tpl', name: 'T', folder: 'tpl', tag: '', config: null }),
-    publishNote: () => '', useNewest() {}, nextVersion: () => null, releaseFolder() {},
+    publishNote: () => '', useNewest() {}, nextVersion: () => null,
   } as never;
   return id;
 }
