@@ -198,8 +198,11 @@ export class ServersRepo {
     );
   }
 
+  /** A server uses this folder at its next start, or its container was made with it and may still have its files open. */
   modsFolderInUse(folder: string): boolean {
-    return !!this.db.prepare('SELECT 1 FROM servers WHERE mods_folder = ? AND modpack_mounted = 1 LIMIT 1').get(folder);
+    return !!this.db
+      .prepare("SELECT 1 FROM servers WHERE (mods_folder = ? AND modpack_mounted = 1) OR json_extract(applied_json, '$.folder') = ? LIMIT 1")
+      .get(folder, folder);
   }
 
   linkedPack(id: string): string | null {

@@ -23,6 +23,7 @@ const { TemplateDraftService } = await import('../src/services/templateDrafts.js
 const { ModpackService } = await import('../src/services/modpackService.js');
 const { MapGenTemplateService } = await import('../src/services/mapGenTemplateService.js');
 const { serverFiles } = await import('../src/services/serverFiles.js');
+const { ModFolders } = await import('../src/services/modFolders.js');
 
 const PACK = 'aaaaaaaa';
 
@@ -60,9 +61,14 @@ function harness() {
   const presets = new MapGenTemplatesRepo(db);
   serverFiles.packFolder = (id) => packs.getById(id)?.folder ?? id;
   serverFiles.serverFolder = (id) => servers.modsFolder(id);
+  const modFolders = new ModFolders(db, packs, servers, async (dir) => {
+    fs.rmSync(dir, { recursive: true, force: true }); // done before the next test, which uses the same folder
+    return true;
+  });
+  serverFiles.releasePackFolder = (folder) => modFolders.release(folder);
   const drafts = new TemplateDraftService(db, packs, presets, servers, packMods);
   drafts.testPassed = () => true;
-  return { presets, drafts, db, packs, servers, mods, packMods, modpacks, failing, fetched, addServer };
+  return { modFolders, presets, drafts, db, packs, servers, mods, packMods, modpacks, failing, fetched, addServer };
 }
 
 const modsDir = () => path.join(process.env.DATA_DIR!, 'ModPacks', PACK, 'mods');
@@ -118,6 +124,7 @@ test('servers share the pack folder, and the pack cannot be deleted under them',
   assert.ok(fallback.mods.some((m: { name: string }) => m.name === 'foo'), 'an older build can still find the mods');
   h.servers.delete('s1');
   h.modpacks.delete(PACK);
+  await h.modFolders.clear();
   assert.equal(fs.existsSync(modsDir()), false);
 });
 
@@ -224,7 +231,7 @@ test('a draft changes nothing until published, and a running server keeps its fi
 
   h.drafts.useNewest('srv');
   assert.deepEqual(fs.readdirSync(serverFiles.modsDir('srv')).filter((f) => f.endsWith('.zip')).sort(), ['foo_1.0.0.zip', 'new_1.0.0.zip']);
-  assert.equal(fs.existsSync(path.join(process.env.DATA_DIR!, 'ModPacks', PACK)), false, 'the old version is deleted');
+  assert.ok(fs.existsSync(path.join(process.env.DATA_DIR!, 'ModPacks', PACK)), 'its old container may still have the old version open');
   assert.equal(h.drafts.events.list(PACK).map((e) => e.note).join(), 'Trains!');
   assert.equal((await h.packMods.status(PACK)).ready, true);
 });
@@ -239,6 +246,7 @@ test('discarding a draft leaves the live template exactly as it was', async () =
   await h.packMods.sync(draft.id);
   h.drafts.discard(PACK);
   assert.equal(h.packs.draftOf(PACK), undefined);
+  await h.modFolders.clear();
   assert.equal(fs.existsSync(path.join(process.env.DATA_DIR!, 'ModPacks', draft.id)), false);
   assert.deepEqual(folderFiles(PACK), ['bar_1.0.0.zip', 'foo_1.0.0.zip']);
   assert.equal(h.presets.listByModpack(PACK).length, 1);
